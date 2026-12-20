@@ -6,13 +6,14 @@ const manifest = JSON.parse(
 ) as {
   variants: {
     name: string;
+    group: string;
     files: Partial<Record<"svg" | "png", { path: string }>>;
   }[];
 };
 
-test("brand library previews original logos and serves every download", async ({
-  page,
-}) => {
+const logoGroups = ["horizontal", "stacked", "symbol", "tile"] as const;
+
+test("brand library previews original logos", async ({ page }) => {
   await page.goto("/");
   await page
     .locator(".ds-sidebar")
@@ -40,26 +41,48 @@ test("brand library previews original logos and serves every download", async ({
         (img: HTMLImageElement) => img.complete && img.naturalWidth > 0,
       ),
     ).toBe(true);
-    for (const format of ["svg", "png"] as const) {
-      const file = logo.files[format];
-      if (!file) continue;
-      const [download] = await Promise.all([
-        page.waitForEvent("download"),
-        page
-          .getByRole("link", {
-            name: `Download ${logo.name} logo as ${format.toUpperCase()}`,
-            exact: true,
-          })
-          .click(),
-      ]);
-      expect(download.suggestedFilename()).toBe(file.path.split("/").at(-1));
-      const path = await download.path();
-      expect(path).toBeTruthy();
-      expect(readFileSync(path!)).toEqual(
-        readFileSync(`site/public/${file.path}`),
-      );
-    }
   }
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await page.screenshot({
+    path: "test-results/brand-assets-desktop.png",
+    fullPage: true,
+  });
+  for (const group of logoGroups) {
+    await page
+      .locator(`.ba-logo-group:has(#ba-group-${group})`)
+      .screenshot({ path: `test-results/brand-assets-${group}.png` });
+  }
+});
+
+for (const group of logoGroups) {
+  test(`brand library downloads every ${group} logo`, async ({ page }) => {
+    await page.goto("/#/brand-assets");
+    for (const logo of manifest.variants.filter(
+      (variant) => variant.group === group,
+    )) {
+      for (const format of ["svg", "png"] as const) {
+        const file = logo.files[format];
+        if (!file) continue;
+        const label = `Download ${logo.name} logo as ${format.toUpperCase()}`;
+        await test.step(label, async () => {
+          const [download] = await Promise.all([
+            page.waitForEvent("download"),
+            page.getByRole("link", { name: label, exact: true }).click(),
+          ]);
+          expect(download.suggestedFilename()).toBe(
+            file.path.split("/").at(-1),
+          );
+          expect(readFileSync((await download.path())!)).toEqual(
+            readFileSync(`site/public/${file.path}`),
+          );
+        });
+      }
+    }
+  });
+}
+
+test("brand library downloads the three ZIP packs", async ({ page }) => {
+  await page.goto("/#/brand-assets");
   for (const [label, pack] of [
     ["Download all assets ZIP", "all"],
     ["SVG pack", "svg"],
@@ -73,16 +96,6 @@ test("brand library previews original logos and serves every download", async ({
     expect(readFileSync((await download.path())!)).toEqual(
       readFileSync(`site/public/brand/paryatech-logos-${pack}.zip`),
     );
-  }
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-  await page.screenshot({
-    path: "test-results/brand-assets-desktop.png",
-    fullPage: true,
-  });
-  for (const group of ["horizontal", "stacked", "symbol", "tile"]) {
-    await page
-      .locator(`.ba-logo-group:has(#ba-group-${group})`)
-      .screenshot({ path: `test-results/brand-assets-${group}.png` });
   }
 });
 
