@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "VITE_STORYBOOK_URL=\"${VITE_STORYBOOK_URL:-https://paryatechdesign-system.vercel.app/storybook}\" DOCS_BASE=/ npm run build:docs",
+  "outputDirectory": "site/dist"
+}

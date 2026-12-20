@@ -149,7 +149,9 @@ Source is in `src/components/`. Shared examples are in `src/examples.tsx`. `scri
 - `VITE_STORYBOOK_URL`: the final Storybook origin, including any base path.
 - `DOCS_BASE`: `/` by default; set a project subpath when necessary.
 
-The development website links to local Storybook. A public build without `VITE_STORYBOOK_URL` shows setup guidance instead of linking visitors to localhost. GitHub Actions validate changes and upload reviewable build artifacts; no deployment or npm publication is enabled.
+On Vercel, import the repository root. The checked-in configuration publishes `site/dist/` and links to the hosted [Parya Storybook](https://paryatechdesign-system.vercel.app/storybook/) by default. Set `VITE_STORYBOOK_URL` to point the build at a different Storybook.
+
+The development website links to local Storybook. On other static hosts, set `VITE_STORYBOOK_URL` at build time to enable live Storybook links. GitHub Actions validate changes and upload reviewable build artifacts.
 
 ## Production adoption
 
